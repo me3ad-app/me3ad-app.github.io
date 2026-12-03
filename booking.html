@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حجزي — ميعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
+  --gold:#b8893b; --gold-deep:#9a6f28; --maroon:#6b2d2d; --maroon-deep:#532222;
+  --line:#e8ddcc; --ok:#2e7d4f; --err:#b3372f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.7}
+.band{height:6px;background:linear-gradient(90deg,var(--maroon),var(--gold),var(--maroon))}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 64px}
+.cross{text-align:center;font-size:30px;color:var(--gold);margin-top:10px}
+h1{font-family:'Amiri',serif;text-align:center;font-size:30px;color:var(--maroon);margin:2px 0}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:20px}
+.privacy{background:#f4ecdc;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--muted);margin-bottom:18px;text-align:center}
+.daycard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 14px rgba(107,45,45,.06);margin-bottom:16px}
+.daycard h3{color:var(--maroon);font-size:17px}
+.window{font-size:14px;color:var(--muted);margin-bottom:10px}
+.taken{display:inline-block;background:#efe7d8;color:var(--muted);border-radius:8px;padding:3px 10px;font-size:13px;margin:2px 4px 6px 0}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button.btn{display:block;width:100%;margin-top:14px;padding:13px;border:none;border-radius:10px;background:var(--maroon);color:#fff;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+button.btn:hover{background:var(--maroon-deep)}
+button.btn.wa{background:#1fa855} button.btn.wa:hover{background:#178a45}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
+.msg.err{background:#fdeceb;color:var(--err);border:1px solid #f2c9c5}
+.done{background:#e9f6ee;border:1px solid #c4e6d2;border-radius:14px;padding:18px;text-align:center}
+.done h3{color:var(--ok);margin-bottom:6px}
+.empty{text-align:center;color:var(--muted);padding:30px 0;font-size:15px}
+.pill{display:inline-block;border-radius:99px;padding:2px 12px;font-size:12px;font-weight:700;margin-inline-start:6px}.pill.pending{background:#fbeccb;color:#8a5a00}.pill.confirmed{background:#e1f3e8;color:var(--ok)}.pill.cancelled{background:#f3dfdd;color:var(--err)}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}.row2:last-child{border-bottom:none}
+button.sm{width:auto;margin:0;padding:6px 14px;font-size:13px;border:1.5px solid var(--err);background:transparent;color:var(--err);border-radius:8px;font-family:inherit;font-weight:700;cursor:pointer}
+.saved{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.saved button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-family:monospace;font-size:13px;cursor:pointer}
+.footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+a{color:var(--maroon)}
+button.btn{text-decoration:none}a:has(>button){text-decoration:none}
+.lookup{display:block;text-align:center;margin:-8px 0 16px;font-size:14px;font-weight:600}
+.wl{margin-top:10px;padding:12px;border:1px dashed var(--gold);border-radius:12px;background:#fbf5e8;font-size:14px}
+.wl button.btn{background:var(--gold);margin-top:8px}
+.codebox{font-family:monospace;direction:ltr;letter-spacing:2px;font-size:20px;font-weight:700;background:#fff;border:1px dashed var(--ok);border-radius:10px;padding:8px;margin:10px 0}
+.small-note{color:var(--muted);font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="wrap">
+  <div class="cross">☦</div>
+  <h1>حجزي</h1>
+  <p class="sub">تابع حجزك أو ألغِه بالكود اللي ظهرلك بعد الحجز</p>
+  <div class="daycard">
+    <label for="tok">كود الحجز</label>
+    <input id="tok" dir="ltr" style="text-align:left;letter-spacing:2px" placeholder="مثال: A1B2C3D4E5F6" autocomplete="off">
+    <button class="btn" id="go">اعرض حجزي</button>
+    <div class="saved" id="saved"></div>
+    <div class="msg err" id="err" style="display:none"></div>
+  </div>
+  <div id="out"></div>
+  <p class="footer"><a href="index.html">☦ <span class="brand-foot">ميعاد</span></a></p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+document.querySelectorAll('.brand-foot').forEach(e=>e.textContent=APP_CONFIG.BRAND_NAME);
+const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
+const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const ST={pending:'في انتظار تأكيد أبونا',confirmed:'أبونا أكد الميعاد',cancelled:'ملغي'};
+function fmtTime(t){let[h,m]=t.split(':').map(Number);const ap=h>=12?'م':'ص';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap;}
+function fmtDate(s){const d=new Date(s+'T00:00:00');return AR_DAYS[d.getDay()]+' '+d.getDate()+' '+AR_MONTHS[d.getMonth()];}
+function esc(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const $=id=>document.getElementById(id);
+function err(t){const e=$('err');e.style.display=t?'block':'none';e.textContent=t||'';}
+function saved(){try{return JSON.parse(localStorage.getItem('ma3ad_my')||'[]')}catch(e){return[]}}
+function renderSaved(){const a=saved();$('saved').innerHTML=a.length?'<span class="small-note" style="width:100%">أكوادك المحفوظة على الجهاز ده:</span>'+a.map(x=>`<button data-t="${esc(x.t)}">${esc(x.t)}</button>`).join(''):'';
+  $('saved').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('tok').value=b.dataset.t;show()});}
+async function show(){
+  err('');$('out').innerHTML='';
+  const t=$('tok').value.trim().toUpperCase();
+  if(t.length<8){err('اكتب الكود كامل');return;}
+  const {data,error}=await sb.rpc('get_booking',{p_token:t});
+  if(error||!data){err('مفيش حجز بالكود ده. اتأكد منه.');return;}
+  if(data.kind==='waitlist'){
+    const d=fmtDate(data.date);
+    $('out').innerHTML=`<div class="daycard"><h3>قائمة الانتظار · ${esc(data.priest_name)}</h3>
+      <p style="margin:6px 0">اسمك في قائمة انتظار يوم ${d}.</p>
+      ${data.slot_open&&!data.past?`<div class="done"><h3>✔ اتفتح ميعاد</h3><p>في وقت فاضي دلوقتي في اليوم ده.</p><a href="priest.html?code=${esc(data.code)}"><button class="btn">احجز دلوقتي</button></a></div>`:`<p class="small-note">لسه مفيش ميعاد فاضي. ارجع تشوف الصفحة دي تاني.</p>`}
+      <button class="btn" id="cx" style="background:transparent;color:var(--err);border:1.5px solid var(--err)">شيلني من قائمة الانتظار</button><div class="msg err" id="cxe" style="display:none"></div></div>`;
+    $('cx').onclick=async()=>{if(!confirm('تشيل اسمك من قائمة الانتظار؟'))return;const r=await sb.rpc('cancel_booking',{p_token:t});r.data&&r.data.ok?($('out').innerHTML='<div class="done"><h3>تم</h3><p>اتشال اسمك من القائمة.</p></div>'):($('cxe').style.display='block',$('cxe').textContent='تعذّر الإلغاء');};
+    return;
+  }
+  const items=data.items||[];
+  const active=items.filter(i=>i.status!=='cancelled'&&!i.past);
+  $('out').innerHTML=`<div class="daycard"><h3>${esc(data.priest_name)}</h3><p class="small-note">باسم: ${esc(data.visitor_name)}</p>`+
+    items.map(i=>`<div class="row2"><span>${fmtDate(i.date)}<br>${fmtTime(i.start_time)} إلى ${fmtTime(i.end_time)}<span class="pill ${i.status}">${i.past&&i.status!=='cancelled'?'عدّى':ST[i.status]}</span></span>
+      ${i.status!=='cancelled'&&!i.past?`<button class="sm" data-d="${i.date}">إلغاء</button>`:''}</div>`).join('')+
+    (active.length>1?`<button class="btn" id="cxAll" style="background:transparent;color:var(--err);border:1.5px solid var(--err)">إلغاء كل الأسابيع</button>`:'')+
+    `<div class="msg err" id="cxe" style="display:none"></div></div>`;
+  const doCancel=async(dt)=>{
+    if(!confirm(dt?'إلغاء الميعاد ده؟':'إلغاء كل المواعيد؟'))return;
+    const r=await sb.rpc('cancel_booking',{p_token:t,p_date:dt||null});
+    if(r.error||!r.data||!r.data.ok){$('cxe').style.display='block';$('cxe').textContent='تعذّر الإلغاء، حاول تاني.';return;}
+    show();
+  };
+  $('out').querySelectorAll('button.sm').forEach(b=>b.onclick=()=>doCancel(b.dataset.d));
+  if($('cxAll'))$('cxAll').onclick=()=>doCancel(null);
+}
+$('go').onclick=show;
+$('tok').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();show()}});
+renderSaved();
+const q=new URLSearchParams(location.search).get('t');
+if(q){$('tok').value=q;show();}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

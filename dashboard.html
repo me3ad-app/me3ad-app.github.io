@@ -41,6 +41,9 @@ button.del{background:#efe7d8;color:var(--err)}
 .msg.ok{background:#e9f6ee;color:var(--ok);border:1px solid #c4e6d2}
 .empty{color:var(--muted);font-size:14px;text-align:center;padding:8px 0}
 .wdHead{color:var(--gold-deep);font-weight:900;font-size:14px;margin-top:10px}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700;margin-inline-start:6px}.pill.pending{background:#fbeccb;color:#8a5a00}.pill.confirmed{background:#e1f3e8;color:var(--ok)}.pill.cancelled{background:#f3dfdd;color:var(--err)}.pill.new{background:var(--maroon);color:#fff}
+.acts{display:flex;gap:6px;flex-shrink:0}button.small.ok{background:var(--ok)}button.small.no{background:var(--err)}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--maroon);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;z-index:50;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -95,6 +98,12 @@ button.del{background:#efe7d8;color:var(--err)}
     <p class="sub">هذه القائمة لا يراها أحد سواك</p>
     <div id="bkList"></div>
   </div>
+
+  <div class="card">
+    <h2>قائمة الانتظار</h2>
+    <p class="sub">ناس سجّلت اسمها لأن اليوم كان ممتلئ. لو فضيت مواعيد، بيتم إخطارهم لما يفتحوا كود الانتظار.</p>
+    <div id="wlList"></div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -136,7 +145,7 @@ async function init(){
     try{await navigator.clipboard.writeText(link);}catch(e){
       const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
     const m=document.getElementById('copyOk');m.style.display='block';setTimeout(()=>m.style.display='none',2000);};
-  loadAvailability(); loadBookings();
+  loadAvailability(); loadBookings(); listenNew();
 }
 
 async function loadAvailability(){
@@ -171,15 +180,43 @@ async function loadBookings(){
   const {data}=await sb.from('bookings').select('*').eq('priest_id',uid)
     .gte('booking_date',iso).order('booking_date').order('start_time');
   const el=document.getElementById('bkList');
-  if(!data||!data.length){el.innerHTML='<p class="empty">لا توجد حجوزات قادمة.</p>';return;}
-  el.innerHTML=data.map(b=>{
+  const rows=(data||[]).filter(b=>b.status!=='cancelled'||!b.seen);
+  const newCount=(data||[]).filter(b=>!b.seen).length;
+  document.title=(newCount?'('+newCount+') ':'')+'لوحة أبونا';
+  if(!rows.length){el.innerHTML='<p class="empty">لا توجد حجوزات قادمة.</p>';}
+  else el.innerHTML=rows.map(b=>{
     const d=new Date(b.booking_date+'T00:00:00');
-    return `<div class="item"><span><span class="bkName">${b.visitor_name}</span><br>
+    const st={pending:'في انتظار تأكيدك',confirmed:'مؤكد',cancelled:'ألغاه الحاجز'}[b.status];
+    const acts=b.status==='pending'?`<button class="small ok" data-ok="${b.id}">أكّد</button><button class="small no" data-id="${b.id}">رفض</button>`
+      :b.status==='confirmed'?`<button class="small no" data-id="${b.id}">إلغاء</button>`:'';
+    return `<div class="item"><span>${b.seen?'':'<span class="pill new">جديد</span>'}<span class="bkName">${esc(b.visitor_name)}</span><span class="pill ${b.status}">${st}</span><br>
       ${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} — ${fmtTime(b.start_time)} إلى ${fmtTime(b.end_time)}</span>
-      <button class="small del" data-id="${b.id}">إلغاء</button></div>`;}).join('');
-  el.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{
-    if(!confirm('إلغاء هذا الحجز؟'))return;
-    await sb.from('bookings').delete().eq('id',b.dataset.id);loadBookings();});
+      <div class="acts">${acts}</div></div>`;}).join('');
+  el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{await sb.from('bookings').update({status:'confirmed',seen:true}).eq('id',b.dataset.ok);loadBookings();});
+  el.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('إلغاء هذا الحجز؟ الحاجز هيشوف إنه اتلغى.'))return;
+    await sb.from('bookings').update({status:'cancelled',seen:true}).eq('id',b.dataset.id);loadBookings();});
+  // mark as seen once displayed
+  const unseen=(data||[]).filter(b=>!b.seen).map(b=>b.id);
+  if(unseen.length)setTimeout(()=>{sb.from('bookings').update({seen:true}).in('id',unseen).then(()=>{document.title='لوحة أبونا'})},4000);
+  loadWaitlist();
+}
+function esc(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function loadWaitlist(){
+  const {data}=await sb.from('waitlist').select('*').eq('priest_id',uid).order('wl_date').order('created_at');
+  const el=document.getElementById('wlList');
+  if(!data||!data.length){el.innerHTML='<p class="empty">لا أحد في قائمة الانتظار.</p>';return;}
+  el.innerHTML=data.map(w=>{const d=new Date(w.wl_date+'T00:00:00');
+    return `<div class="item"><span><span class="bkName">${esc(w.visitor_name)}</span><br>${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]}</span><button class="small no" data-w="${w.id}">شيل</button></div>`}).join('');
+  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=async()=>{await sb.from('waitlist').delete().eq('id',b.dataset.w);loadWaitlist();});
+}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),5000);}
+function listenNew(){
+  sb.channel('bk-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'bookings',filter:'priest_id=eq.'+uid},p=>{
+    toast('حجز جديد: '+(p.new.visitor_name||''));
+    try{if(window.Notification&&Notification.permission==='granted')new Notification('حجز جديد',{body:p.new.visitor_name})}catch(e){}
+    loadBookings();}).subscribe();
+  setInterval(loadBookings,60000);
 }
 
 document.getElementById('saveProfile').onclick=async()=>{

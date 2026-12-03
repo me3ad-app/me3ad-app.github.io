@@ -37,6 +37,12 @@ button.btn.wa{background:#1fa855} button.btn.wa:hover{background:#178a45}
 .empty{text-align:center;color:var(--muted);padding:30px 0;font-size:15px}
 .footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
 a{color:var(--maroon)}
+button.btn{text-decoration:none}a:has(>button){text-decoration:none}
+.lookup{display:block;text-align:center;margin:-8px 0 16px;font-size:14px;font-weight:600}
+.wl{margin-top:10px;padding:12px;border:1px dashed var(--gold);border-radius:12px;background:#fbf5e8;font-size:14px}
+.wl button.btn{background:var(--gold);margin-top:8px}
+.codebox{font-family:monospace;direction:ltr;letter-spacing:2px;font-size:20px;font-weight:700;background:#fff;border:1px dashed var(--ok);border-radius:10px;padding:8px;margin:10px 0}
+.small-note{color:var(--muted);font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -46,6 +52,7 @@ a{color:var(--maroon)}
   <h1 id="priestName">…</h1>
   <p class="sub">مواعيد الاعتراف المتاحة — <span id="brand">ميعاد</span></p>
   <div class="privacy">🔒 خصوصيتك محفوظة: لا يستطيع أحد رؤية اسمك أو حجزك سوى أبونا نفسه. الأوقات المحجوزة تظهر للجميع بدون أسماء.</div>
+  <a class="lookup" href="booking.html">عندك حجز؟ تابعه أو ألغِه من هنا</a>
   <div id="days"></div>
   <p class="footer">☦ <span class="brand-foot">ميعاد</span></p>
 </div>
@@ -98,9 +105,11 @@ async function load(){
         <label>وقت البداية</label><select class="startSel" data-w="${wid}"></select>
         <label>المدة</label><select class="durSel" data-w="${wid}">
           <option value="30">٣٠ دقيقة</option><option value="60">ساعة</option></select>
+        <label>التكرار</label><select class="repSel" data-w="${wid}"><option value="1">مرة واحدة</option><option value="2">كل أسبوع لمدة ٢ أسبوع</option><option value="4">كل أسبوع لمدة ٤ أسابيع</option><option value="8">كل أسبوع لمدة ٨ أسابيع</option></select>
         <label>اسمك</label><input class="nameIn" data-w="${wid}" placeholder="اكتب اسمك">
         <button class="btn bookBtn" data-w="${wid}" data-date="${isoDate(d)}" data-ws="${w.start_time}" data-we="${w.end_time}">احجز هذا الميعاد</button>
         <div class="result" data-w="${wid}"></div>
+        <div class="wl hidden-wl" data-w="${wid}" style="display:none"><b>اليوم ده كله محجوز؟</b><br>سجّل اسمك في قائمة الانتظار، ولو أي حد ألغى هتقدر تحجز مكانه (تابع حالتك بكود الانتظار).<button class="btn wlBtn" data-w="${wid}" data-date="${isoDate(d)}">سجّلني في قائمة الانتظار</button><div class="result" data-wr="${wid}"></div></div>
       </div>`;
     }
   }
@@ -125,6 +134,7 @@ async function load(){
       const o=document.createElement('option');o.value=toT(s);o.textContent=fmtTime(toT(s));sel.appendChild(o);
     }
     if(!sel.options.length){const o=document.createElement('option');o.textContent='لا توجد أوقات متاحة بهذه المدة';o.value='';sel.appendChild(o);}
+    const wl=daysEl.querySelector(`.wl[data-w="${wid}"]`);if(wl)wl.style.display=sel.options[0].value===''&&dur===30&&!isToday?'block':'none';
   }
   daysEl.querySelectorAll('.startSel').forEach(sel=>refreshStarts(sel.dataset.w));
   daysEl.querySelectorAll('.durSel').forEach(sel=>sel.addEventListener('change',()=>refreshStarts(sel.dataset.w)));
@@ -139,28 +149,49 @@ async function load(){
     if(!name){res.className='msg err';res.textContent='اكتب اسمك الأول.';return;}
     btn.disabled=true;btn.textContent='جارٍ الحجز…';
     const end=toT(toMin(start)+dur);
-    const {data,error}=await sb.rpc('create_booking',{
-      p_code:code,p_date:btn.dataset.date,p_start:start,p_end:end,p_name:name});
+    const reps=Number(daysEl.querySelector(`.repSel[data-w="${wid}"]`).value);
+    const {data,error}=reps>1
+      ? await sb.rpc('create_booking_series',{p_code:code,p_date:btn.dataset.date,p_start:start,p_end:end,p_name:name,p_weeks:reps})
+      : await sb.rpc('create_booking',{p_code:code,p_date:btn.dataset.date,p_start:start,p_end:end,p_name:name});
     btn.disabled=false;btn.textContent='احجز هذا الميعاد';
     if(error||!data||data.ok!==true){
       res.className='msg err';
       res.textContent=(data&&data.error)||'تعذّر الحجز، ربما حجزه شخص آخر للتو. حدّث الصفحة وحاول مرة أخرى.';
       return;
     }
+    saveToken(data.token,code);
     const d=new Date(btn.dataset.date+'T00:00:00');
     const card=btn.closest('.daycard');
     let waHtml='';
     if(data.whatsapp){
-      const msg='السلام والبركة، أنا '+name+'. حجزت ميعاد اعتراف '+fmtDate(d)+' من الساعة '+fmtTime(start)+' إلى '+fmtTime(end)+'.';
+      const msg='السلام والبركة، أنا '+name+'. حجزت ميعاد اعتراف '+fmtDate(d)+' من الساعة '+fmtTime(start)+' إلى '+fmtTime(end)+(reps>1?' (وبيتكرر كل أسبوع)':'')+'.';
       waHtml=`<a href="https://wa.me/${encodeURIComponent(data.whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">
         <button class="btn wa">أرسل تأكيدًا لأبونا على واتساب</button></a>`;
     }
+    let extra='';
+    if(data.booked){const n=data.booked.length,sk=(data.skipped||[]).length;extra=`<p>تم حجز ${n} أسابيع${sk?` وتخطّينا ${sk} (الوقت مش متاح فيها)`:''}.</p>`;}
     card.innerHTML=`<div class="done"><h3>✔ تم الحجز</h3>
-      <p>حجزت ميعادك ${fmtDate(d)} من ${fmtTime(start)} إلى ${fmtTime(end)}.</p>
+      <p>حجزت ميعادك ${fmtDate(d)} من ${fmtTime(start)} إلى ${fmtTime(end)}.</p>${extra}
+      <p>الحالة: في انتظار تأكيد أبونا.</p>
+      <p class="small-note">كود حجزك (احتفظ به لو عايز تتابع أو تلغي):</p><div class="codebox">${data.token}</div>
+      <a href="booking.html?t=${data.token}"><button class="btn" style="background:var(--gold)">تابع حجزك أو ألغِه</button></a>
       <p style="color:var(--muted);font-size:14px;margin-top:6px">احضر قبل ميعادك بقليل. لا يرى هذا الحجز أحد سوى أبونا.</p>
       ${waHtml}</div>`;
   }));
 }
+daysEl.addEventListener('click',async ev=>{
+  const b=ev.target.closest('.wlBtn');if(!b)return;
+  const wid=b.dataset.w,res=daysEl.querySelector(`.result[data-wr="${wid}"]`);
+  const name=daysEl.querySelector(`.nameIn[data-w="${wid}"]`).value.trim();
+  if(!name){res.className='msg err';res.textContent='اكتب اسمك فوق الأول.';return;}
+  b.disabled=true;
+  const {data,error}=await sb.rpc('join_waitlist',{p_code:code,p_date:b.dataset.date,p_name:name});
+  b.disabled=false;
+  if(error||!data||!data.ok){res.className='msg err';res.textContent=(data&&data.error)||'تعذّر التسجيل، حاول مرة أخرى.';return;}
+  saveToken(data.token,code);
+  b.closest('.wl').innerHTML=`<b>✔ اتسجلت في قائمة الانتظار</b><p class="small-note">كود الانتظار (احتفظ به):</p><div class="codebox">${data.token}</div><a href="booking.html?t=${data.token}">تابع حالتك</a>`;
+});
+function saveToken(t,c){try{const k='ma3ad_my';const a=JSON.parse(localStorage.getItem(k)||'[]');if(!a.some(x=>x.t===t)){a.unshift({t,c,at:Date.now()});localStorage.setItem(k,JSON.stringify(a.slice(0,20)))}}catch(e){}}
 load();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
