@@ -236,7 +236,14 @@ async function loadStats(){
     const n=live.filter(r=>r.booking_date===ds).length;
     days.push([AR_DAYS[d.getDay()].replace('ال',''),n]); if(n>max)max=n;
   }
-  chart.innerHTML=days.map(([lbl,n])=>`<div class="barwrap"><div class="bar" style="height:${Math.max(3,Math.round(n/max*72))}px"></div><div class="barlbl">${lbl} ${n||''}</div></div>`).join('');
+  const total=days.reduce((a,b)=>a+b[1],0);
+  if(!total){
+    chart.style.height='auto';
+    chart.innerHTML='<p class="empty" style="width:100%">لا توجد حجوزات في الأيام السبعة الجاية.</p>';
+  } else {
+    chart.style.height='';
+    chart.innerHTML=days.map(([lbl,n])=>`<div class="barwrap"><div class="bar" style="height:${Math.max(3,Math.round(n/max*72))}px"></div><div class="barlbl">${lbl} ${n||''}</div></div>`).join('');
+  }
 }
 
 /* ---------- تصدير الأسبوع ---------- */
@@ -259,35 +266,41 @@ async function weekRows(){
   return {ws,we,rows:(data||[]).filter(r=>r.status!=='cancelled'||r.booking_date>=isoOf(ws))};
 }
 function dayAr(iso){const d=new Date(iso+'T00:00:00');return AR_DAYS[d.getDay()]+' '+d.getDate()+' '+AR_MONTHS[d.getMonth()];}
-async function doExport(kind){
-  const pack=await weekRows(); if(!pack)return;
+function csvFor(pack){
+  const {rows}=pack;
+  const head=['التاريخ','اليوم','من','إلى','الاسم','الحالة','كود الحجز'];
+  const lines=[head.join(',')];
+  for(const b of rows){
+    const d=new Date(b.booking_date+'T00:00:00');
+    const cells=[b.booking_date,AR_DAYS[d.getDay()],fmtTime(b.start_time),fmtTime(b.end_time),
+      String(b.visitor_name||'').replace(/"/g,'""'),ST_AR[b.status]||b.status,b.token||''];
+    lines.push(cells.map(c=>'"'+c+'"').join(','));
+  }
+  return '\ufeff'+lines.join('\r\n');
+}
+function printHtmlFor(pack){
   const {ws,we,rows}=pack;
   const range=dayAr(isoOf(ws))+' — '+dayAr(isoOf(we));
+  return `<h1>حجوزات الأسبوع — ${esc(myName||'')}</h1>
+    <div class="pmeta">${range} — عدد الحجوزات: ${rows.length}</div>
+    <table><thead><tr><th>التاريخ</th><th>اليوم</th><th>من</th><th>إلى</th><th>الاسم</th><th>الحالة</th><th>كود الحجز</th></tr></thead><tbody>
+    ${rows.map(b=>{const d=new Date(b.booking_date+'T00:00:00');
+      return `<tr><td>${b.booking_date}</td><td>${AR_DAYS[d.getDay()]}</td><td>${fmtTime(b.start_time)}</td><td>${fmtTime(b.end_time)}</td><td>${esc(b.visitor_name)}</td><td>${ST_AR[b.status]||b.status}</td><td>${b.token||''}</td></tr>`).join('')}
+    </tbody></table>
+    ${rows.length?'':'<p class="pmeta">لا توجد حجوزات في هذا الأسبوع.</p>'}`;
+}
+async function doExport(kind){
+  const pack=await weekRows(); if(!pack)return;
   if(kind==='xls'){
-    const head=['التاريخ','اليوم','من','إلى','الاسم','الحالة','كود الحجز'];
-    const lines=[head.join(',')];
-    for(const b of rows){
-      const d=new Date(b.booking_date+'T00:00:00');
-      const cells=[b.booking_date,AR_DAYS[d.getDay()],fmtTime(b.start_time),fmtTime(b.end_time),
-        String(b.visitor_name||'').replace(/"/g,'""'),ST_AR[b.status]||b.status,b.token||''];
-      lines.push(cells.map(c=>'"'+c+'"').join(','));
-    }
-    const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const blob=new Blob([csvFor(pack)],{type:'text/csv;charset=utf-8'});
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
-    a.download='me3ad-week-'+isoOf(ws)+'.csv';
+    a.download='me3ad-week-'+isoOf(pack.ws)+'.csv';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),3000);
     return;
   }
-  const pa=document.getElementById('printArea');
-  pa.innerHTML=`<h1>حجوزات الأسبوع — ${esc(myName||'')}</h1>
-    <div class="pmeta">${range} — عدد الحجوزات: ${rows.length}</div>
-    <table><thead><tr><th>التاريخ</th><th>اليوم</th><th>من</th><th>إلى</th><th>الاسم</th><th>الحالة</th><th>كود الحجز</th></tr></thead><tbody>
-    ${rows.map(b=>{const d=new Date(b.booking_date+'T00:00:00');
-      return `<tr><td>${b.booking_date}</td><td>${AR_DAYS[d.getDay()]}</td><td>${fmtTime(b.start_time)}</td><td>${fmtTime(b.end_time)}</td><td>${esc(b.visitor_name)}</td><td>${ST_AR[b.status]||b.status}</td><td>${b.token||''}</td></tr>`}).join('')}
-    </tbody></table>
-    ${rows.length?'':'<p class="pmeta">لا توجد حجوزات في هذا الأسبوع.</p>'}`;
+  document.getElementById('printArea').innerHTML=printHtmlFor(pack);
   window.print();
 }
 
