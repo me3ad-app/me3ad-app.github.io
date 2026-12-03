@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ميعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="theme.css">
+<meta name="theme-color" content="#6b2d2d">
+<style>
+:root{
+  --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
+  --gold:#b8893b; --maroon:#6b2d2d; --line:#e8ddcc; --err:#b3372f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.8;display:flex;align-items:center;justify-content:center}
+.band{position:fixed;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--maroon),var(--gold),var(--maroon))}
+.box{max-width:420px;width:100%;padding:28px 20px;text-align:center}
+.cross{font-size:34px;color:var(--gold)}
+h1{font-family:'Amiri',serif;font-size:30px;color:var(--maroon);margin:6px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+button.btn{display:block;width:100%;padding:15px;border:none;border-radius:12px;background:var(--maroon);color:#fff;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer}
+button.btn.gold{background:var(--gold);margin-top:10px}
+.note{font-size:12px;color:var(--muted);margin-top:16px}
+a{color:var(--maroon);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="box">
+  <div class="cross">☦</div>
+  <h1 id="nm">ميعاد</h1>
+  <p class="sub">احجز ميعاد اعترافك في دقيقة</p>
+  <button class="btn" id="go">افتح مواعيد أبونا</button>
+  <a href="index.html"><button class="btn gold">كل الأباء على ميعاد</button></a>
+  <p class="note">🔒 محدش بيشوف حجزك غير أبونا نفسه</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const code=(new URLSearchParams(location.search).get('c')||new URLSearchParams(location.search).get('code')||'').trim().toUpperCase();
+async function init(){
+  if(!code){location.replace('index.html');return;}
+  $('go').onclick=()=>location.href='priest.html?code='+encodeURIComponent(code);
+  const {data}=await sb.rpc('get_priest_profile',{p_code:code});
+  if(data&&data.status==='approved'){
+    $('nm').textContent=data.display_name;
+    document.title=data.display_name+' — ميعاد';
+  } else {
+    $('nm').textContent='ميعاد';
+  }
+}
+init();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+<script src="theme.js"></script>
+</body>
+</html>

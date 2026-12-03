@@ -111,6 +111,12 @@ button.del{background:#efe7d8;color:var(--err)}
   </div>
 
   <div class="card">
+    <h2>كارت أبونا</h2>
+    <p class="sub">كارت فيه كود QR بكودك — اطبعه وحطه على باب المكتب أو ابعت اللينك في واتساب.</p>
+    <a id="cardLink" href="card.html"><button class="btn gold" style="margin-top:0">افتح الكارت</button></a>
+  </div>
+
+  <div class="card">
     <h2>بياناتك</h2>
     <label for="pName">اسمك الظاهر للناس</label>
     <input id="pName">
@@ -191,6 +197,7 @@ async function init(){
   document.getElementById('pWa').value=pr.whatsapp||'';
   document.getElementById('codeBig').textContent=pr.code;
   const link=baseUrl()+'priest.html?code='+pr.code;
+  const cl=document.getElementById('cardLink'); if(cl) cl.href='card.html?code='+pr.code;
   document.getElementById('shareLink').textContent=link;
   document.getElementById('copyLink').onclick=async()=>{
     try{await navigator.clipboard.writeText(link);}catch(e){

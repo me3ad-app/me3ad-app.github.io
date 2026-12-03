@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كارت أبونا — ميعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="theme.css">
+<meta name="theme-color" content="#6b2d2d">
+<style>
+:root{
+  --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
+  --gold:#b8893b; --gold-deep:#9a6f28; --maroon:#6b2d2d; --maroon-deep:#532222;
+  --line:#e8ddcc; --ok:#2e7d4f; --err:#b3372f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.7}
+.band{height:6px;background:linear-gradient(90deg,var(--maroon),var(--gold),var(--maroon))}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 64px}
+h1{font-family:'Amiri',serif;text-align:center;font-size:24px;color:var(--maroon);margin:10px 0 2px}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center;box-shadow:0 2px 16px rgba(107,45,45,.08)}
+.qcard .cross{font-size:26px;color:var(--gold)}
+.qcard .nm{font-family:'Amiri',serif;font-size:26px;color:var(--maroon);margin:4px 0 0}
+.qcard .role{font-size:13px;color:var(--muted);margin-bottom:12px}
+.qr{display:flex;justify-content:center;margin:6px 0 10px}
+.qr svg{width:220px;height:220px;background:#fff;border-radius:12px;padding:6px}
+.qcard .cd{font-family:monospace;direction:ltr;letter-spacing:3px;font-size:19px;font-weight:700;color:var(--maroon)}
+.qcard .how{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.8}
+.qcard .link{font-size:12px;direction:ltr;color:var(--muted);word-break:break-all;margin-top:8px}
+button.btn{display:block;width:100%;margin-top:10px;padding:12px;border:none;border-radius:10px;background:var(--maroon);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+button.btn.gold{background:var(--gold)}
+.msg{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;background:#e9f6ee;color:var(--ok);display:none}
+.foot{text-align:center;color:var(--muted);font-size:13px;margin-top:20px}
+a{color:var(--maroon);text-decoration:none}
+@media print{
+  .band,.sub,h1,.actions,.foot,.themeBtn{display:none !important}
+  body{background:#fff}
+  .wrap{padding:0;max-width:none}
+  .qcard{border:none;box-shadow:none;padding:0}
+  .qr svg{width:300px;height:300px}
+  .qcard .nm{font-size:34px}
+  .qcard .cd{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="wrap">
+  <h1>كارت أبونا</h1>
+  <p class="sub">اطبعه أو خليه على الموبايل — الناس تمسح الكود وتوصل لمواعيدك</p>
+  <div class="qcard" id="qcard">
+    <div class="cross">☦</div>
+    <div class="nm" id="nm">…</div>
+    <div class="role">مواعيد الاعتراف</div>
+    <div class="qr" id="qr"></div>
+    <div class="cd" id="cd">—</div>
+    <div class="how">امسح الكود بكاميرا الموبايل، أو افتح اللينك،<br>واختار الميعاد اللي يناسبك.</div>
+    <div class="link" id="link">—</div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="printBtn">اطبع الكارت</button>
+    <button class="btn gold" id="copyBtn">انسخ اللينك</button>
+    <div class="msg" id="ok">تم النسخ ✔</div>
+  </div>
+  <p class="foot"><a href="index.html">☦ ميعاد</a> — خدمة مجانية لكنائسنا</p>
+</div>
+<script src="qr.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const code=(new URLSearchParams(location.search).get('code')||'').trim().toUpperCase();
+const base=location.origin+location.pathname.replace(/[^/]*$/,'');
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+async function init(){
+  if(!code){$('nm').textContent='الكود غير موجود';return;}
+  const {data}=await sb.rpc('get_priest_profile',{p_code:code});
+  if(!data||data.status!=='approved'){$('nm').textContent='حساب غير معتمد';$('qr').innerHTML='';return;}
+  $('nm').textContent=data.display_name;
+  document.title=data.display_name+' — كارت ميعاد';
+  const target=base+'s.html?c='+encodeURIComponent(code);
+  $('cd').textContent=code;
+  $('link').textContent=target;
+  try{
+    const qr=qrcode(0,'M');
+    qr.addData(target);
+    qr.make();
+    $('qr').innerHTML=qr.createSvgTag({cellSize:5,margin:1,scalable:true});
+  }catch(e){$('qr').innerHTML='<p style="color:var(--err)">تعذّر توليد الكود</p>';}
+  $('printBtn').onclick=()=>window.print();
+  $('copyBtn').onclick=async()=>{
+    try{await navigator.clipboard.writeText(target);}catch(e){
+      const t=document.createElement('textarea');t.value=target;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+    $('ok').style.display='block';setTimeout(()=>$('ok').style.display='none',2000);
+  };
+}
+init();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+<script src="theme.js"></script>
+</body>
+</html>

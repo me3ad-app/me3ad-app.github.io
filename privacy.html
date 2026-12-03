@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الخصوصية — ميعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="theme.css">
+<meta name="theme-color" content="#6b2d2d">
+<style>
+:root{
+  --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
+  --gold:#b8893b; --maroon:#6b2d2d; --line:#e8ddcc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.9}
+.band{height:6px;background:linear-gradient(90deg,var(--maroon),var(--gold),var(--maroon))}
+.wrap{max-width:560px;margin:0 auto;padding:22px 16px 64px}
+h1{font-family:'Amiri',serif;text-align:center;font-size:28px;color:var(--maroon);margin:8px 0 2px}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px;box-shadow:0 2px 14px rgba(107,45,45,.05)}
+.card h2{font-size:17px;color:var(--maroon);margin-bottom:6px}
+.card p,.card li{font-size:15px}
+.card ul{margin:6px 18px 0 0}
+.card li{margin-bottom:5px}
+.hl{background:#f4ecdc;border-inline-start:4px solid var(--gold);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+.foot{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+a{color:var(--maroon);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="wrap">
+  <h1>الخصوصية بكلام بسيط</h1>
+  <p class="sub">من غير كلام قانوني معقّد</p>
+
+  <div class="hl">الخلاصة: مفيش حساب للحاجز، ومحدش بيشوف حجزك غير أبونا اللي حجزت معاه.</div>
+
+  <div class="card">
+    <h2>إيه اللي بنحفظه؟</h2>
+    <ul>
+      <li>الاسم اللي بتكتبه بنفسك وقت الحجز (مش لازم اسمك الكامل).</li>
+      <li>اليوم والوقت اللي حجزته، وحالة الحجز (في انتظار التأكيد / مؤكد / ملغي).</li>
+      <li>كود الحجز، وده اللي بيفتح لك حجزك تاني.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>مين بيشوف الحجز؟</h2>
+    <ul>
+      <li>أبونا اللي حجزت معاه، هو الوحيد اللي بيشوف اسمك وتفاصيل حجزك.</li>
+      <li>الزوّار التانيين بيشوفوا إن فيه وقت محجوز، من غير أي اسم.</li>
+      <li>إحنا مش بنبعت حجزك لأي حد، ولا بنبيعة ولا بنشاركه مع أي جهة.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>خلي بالك من كود الحجز</h2>
+    <p>كود الحجز زي المفتاح: أي حد يعرفه يقدر يشوف حجزك أو يلغيه. متبعتهوش لحد غير لو عايز حد يتابع بدالك.</p>
+  </div>
+
+  <div class="card">
+    <h2>التطبيق مش بياخد منك إيه؟</h2>
+    <ul>
+      <li>مفيش إعلانات، ولا بيع بيانات، ولا تتبّع لتصفحك.</li>
+      <li>مش بنطلب رقم موبايلك ولا إيميلك لو إنت حاجز.</li>
+      <li>مش بنقرا حاجة على موبايلك غير اللي إنت بتكتبه في الصفحة.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>البيانات محفوظة فين؟</h2>
+    <p>على خدمة قاعدة بيانات (Supabase) باشتراك مجاني، والاتصال بيها مشفّر. الأب اللي عنده حساب بيدخل بإيميل وكلمة مرور.</p>
+  </div>
+
+  <div class="card">
+    <h2>عايز تمسح بياناتك؟</h2>
+    <p>كلّم أبونا اللي حجزت معاه وهو يقدر يشيل حجزك، أو كلّم صاحب التطبيق على الرقم اللي في آخر الصفحة الرئيسية.</p>
+  </div>
+
+  <p class="foot"><a href="index.html">☦ رجوع لميعاد</a></p>
+</div>
+<script src="theme.js"></script>
+</body>
+</html>
