@@ -44,6 +44,29 @@ button.del{background:#efe7d8;color:var(--err)}
 .pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700;margin-inline-start:6px}.pill.pending{background:#fbeccb;color:#8a5a00}.pill.confirmed{background:#e1f3e8;color:var(--ok)}.pill.cancelled{background:#f3dfdd;color:var(--err)}.pill.new{background:var(--maroon);color:#fff}
 .acts{display:flex;gap:6px;flex-shrink:0}button.small.ok{background:var(--ok)}button.small.no{background:var(--err)}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--maroon);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;z-index:50;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.banner{border-radius:14px;padding:14px 16px;font-size:14px;font-weight:600;margin-bottom:16px;line-height:1.7}
+.banner.pending{background:#fbeccb;border:1px solid #eed49a;color:#7a5100}
+.banner.rejected{background:#fdeceb;border:1px solid #f2c9c5;color:var(--err)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.stat b{display:block;font-size:22px;color:var(--maroon);line-height:1.3}
+.stat span{font-size:12px;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:96px;margin-top:14px}
+.barwrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bar{width:100%;background:var(--gold);border-radius:5px 5px 0 0;min-height:3px}
+.barlbl{font-size:10px;color:var(--muted);white-space:nowrap}
+.exportRow{display:flex;gap:8px;margin-top:10px}
+.exportRow button{flex:1;margin-top:0}
+#printArea{display:none}
+@media print{
+  .band,.wrap{display:none !important}
+  #printArea{display:block !important;font-family:'Cairo',sans-serif;color:#000;padding:0}
+  #printArea h1{font-family:'Cairo',sans-serif;font-size:20px;color:#000;margin-bottom:4px}
+  #printArea .pmeta{font-size:13px;color:#444;margin-bottom:12px}
+  #printArea table{width:100%;border-collapse:collapse;font-size:12px}
+  #printArea th,#printArea td{border:1px solid #999;padding:6px 8px;text-align:right}
+  #printArea th{background:#eee}
+}
 </style>
 </head>
 <body>
@@ -52,6 +75,27 @@ button.del{background:#efe7d8;color:var(--err)}
   <div class="topbar">
     <h1 id="hello">…</h1>
     <button class="logout" id="logoutBtn">خروج</button>
+  </div>
+
+  <div class="banner" id="statusBanner" style="display:none"></div>
+
+  <div class="card" id="statsCard">
+    <h2>إحصائياتك</h2>
+    <p class="sub">أرقامك إنت بس — محدش تاني بيشوفها.</p>
+    <div class="stats" id="statsGrid"></div>
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <div class="card">
+    <h2>تصدير الأسبوع</h2>
+    <p class="sub">نزّلي حجوزات الأسبوع كملف Excel، أو اطبعيها PDF.</p>
+    <label for="expDate">اختاري أي يوم في الأسبوع</label>
+    <input id="expDate" type="date">
+    <div class="exportRow">
+      <button class="btn gold" id="expXls" type="button">تنزيل Excel</button>
+      <button class="btn" id="expPdf" type="button">طباعة / PDF</button>
+    </div>
+    <div class="msg err" id="expErr" style="display:none"></div>
   </div>
 
   <div class="card">
@@ -106,6 +150,8 @@ button.del{background:#efe7d8;color:var(--err)}
   </div>
 </div>
 
+<div id="printArea"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
@@ -135,6 +181,8 @@ async function init(){
   if(error||!pr){document.getElementById('hello').textContent='حسابك بلا ملف كاهن';
     return;}
   myCode=pr.code;
+  myName=pr.display_name;
+  showStatus(pr.status||'approved');
   document.getElementById('hello').textContent=pr.display_name;
   document.getElementById('pName').value=pr.display_name;
   document.getElementById('pWa').value=pr.whatsapp||'';
@@ -145,7 +193,102 @@ async function init(){
     try{await navigator.clipboard.writeText(link);}catch(e){
       const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
     const m=document.getElementById('copyOk');m.style.display='block';setTimeout(()=>m.style.display='none',2000);};
-  loadAvailability(); loadBookings(); listenNew();
+  loadAvailability(); loadBookings(); loadStats(); initExport(); listenNew();
+}
+
+let myName='';
+function showStatus(st){
+  const b=document.getElementById('statusBanner');
+  if(st==='approved'){b.style.display='none';return;}
+  b.style.display='block';
+  b.className='banner '+(st==='rejected'?'rejected':'pending');
+  b.innerHTML = st==='rejected'
+    ? '<b>حسابك موقوف حاليًا.</b><br>كلّم مسؤول التطبيق لو حابب تراجعه.'
+    : '<b>حسابك في انتظار الموافقة.</b><br>تقدّر تجهّز بياناتك ومواعيدك من دلوقتي. الكود والرابط هيشتغلوا مع الحاجزين بعد ما يتم اعتماد حسابك.';
+}
+
+/* ---------- الإحصائيات ---------- */
+function isoOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function weekStart(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+1)%7));return x;}
+async function loadStats(){
+  const grid=document.getElementById('statsGrid'), chart=document.getElementById('chart');
+  const {data,error}=await sb.from('bookings')
+    .select('booking_date,start_time,status,visitor_name').eq('priest_id',uid);
+  if(error){grid.innerHTML='<div class="stat"><b>—</b><span>تعذّر تحميل الأرقام</span></div>';chart.innerHTML='';return;}
+  const rows=data||[];
+  const today=new Date();today.setHours(0,0,0,0);
+  const t=isoOf(today), ws=isoOf(weekStart(today)), we=isoOf(addDays(weekStart(today),6));
+  const live=rows.filter(r=>r.status!=='cancelled');
+  const tiles=[
+    ['حجوزات الأسبوع', live.filter(r=>r.booking_date>=ws&&r.booking_date<=we).length],
+    ['حجوزات قادمة', live.filter(r=>r.booking_date>=t).length],
+    ['مؤكدة', rows.filter(r=>r.status==='confirmed').length],
+    ['في انتظار تأكيدك', live.filter(r=>r.status==='pending'&&r.booking_date>=t).length],
+    ['أشخاص مختلفين', new Set(rows.map(r=>String(r.visitor_name||'').trim()).filter(Boolean)).size],
+    ['إجمالي الحجوزات', rows.length]
+  ];
+  grid.innerHTML=tiles.map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+  // رسم بسيط: السبعة أيام الجاية
+  let days=[],max=1;
+  for(let i=0;i<7;i++){
+    const d=addDays(today,i), ds=isoOf(d);
+    const n=live.filter(r=>r.booking_date===ds).length;
+    days.push([AR_DAYS[d.getDay()].replace('ال',''),n]); if(n>max)max=n;
+  }
+  chart.innerHTML=days.map(([lbl,n])=>`<div class="barwrap"><div class="bar" style="height:${Math.max(3,Math.round(n/max*72))}px"></div><div class="barlbl">${lbl} ${n||''}</div></div>`).join('');
+}
+
+/* ---------- تصدير الأسبوع ---------- */
+const ST_AR={pending:'في انتظار التأكيد',confirmed:'مؤكد',cancelled:'ملغي'};
+function initExport(){
+  const inp=document.getElementById('expDate');
+  inp.value=isoOf(new Date());
+  document.getElementById('expXls').onclick=()=>doExport('xls');
+  document.getElementById('expPdf').onclick=()=>doExport('pdf');
+}
+async function weekRows(){
+  const inp=document.getElementById('expDate');
+  const base=inp.value?new Date(inp.value+'T00:00:00'):new Date();
+  const ws=weekStart(base), we=addDays(ws,6);
+  const err=document.getElementById('expErr');err.style.display='none';
+  const {data,error}=await sb.from('bookings').select('*').eq('priest_id',uid)
+    .gte('booking_date',isoOf(ws)).lte('booking_date',isoOf(we))
+    .order('booking_date').order('start_time');
+  if(error){err.style.display='block';err.textContent='تعذّر تحميل حجوزات الأسبوع: '+error.message;return null;}
+  return {ws,we,rows:(data||[]).filter(r=>r.status!=='cancelled'||r.booking_date>=isoOf(ws))};
+}
+function dayAr(iso){const d=new Date(iso+'T00:00:00');return AR_DAYS[d.getDay()]+' '+d.getDate()+' '+AR_MONTHS[d.getMonth()];}
+async function doExport(kind){
+  const pack=await weekRows(); if(!pack)return;
+  const {ws,we,rows}=pack;
+  const range=dayAr(isoOf(ws))+' — '+dayAr(isoOf(we));
+  if(kind==='xls'){
+    const head=['التاريخ','اليوم','من','إلى','الاسم','الحالة','كود الحجز'];
+    const lines=[head.join(',')];
+    for(const b of rows){
+      const d=new Date(b.booking_date+'T00:00:00');
+      const cells=[b.booking_date,AR_DAYS[d.getDay()],fmtTime(b.start_time),fmtTime(b.end_time),
+        String(b.visitor_name||'').replace(/"/g,'""'),ST_AR[b.status]||b.status,b.token||''];
+      lines.push(cells.map(c=>'"'+c+'"').join(','));
+    }
+    const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='me3ad-week-'+isoOf(ws)+'.csv';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    return;
+  }
+  const pa=document.getElementById('printArea');
+  pa.innerHTML=`<h1>حجوزات الأسبوع — ${esc(myName||'')}</h1>
+    <div class="pmeta">${range} — عدد الحجوزات: ${rows.length}</div>
+    <table><thead><tr><th>التاريخ</th><th>اليوم</th><th>من</th><th>إلى</th><th>الاسم</th><th>الحالة</th><th>كود الحجز</th></tr></thead><tbody>
+    ${rows.map(b=>{const d=new Date(b.booking_date+'T00:00:00');
+      return `<tr><td>${b.booking_date}</td><td>${AR_DAYS[d.getDay()]}</td><td>${fmtTime(b.start_time)}</td><td>${fmtTime(b.end_time)}</td><td>${esc(b.visitor_name)}</td><td>${ST_AR[b.status]||b.status}</td><td>${b.token||''}</td></tr>`}).join('')}
+    </tbody></table>
+    ${rows.length?'':'<p class="pmeta">لا توجد حجوزات في هذا الأسبوع.</p>'}`;
+  window.print();
 }
 
 async function loadAvailability(){

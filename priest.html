@@ -82,6 +82,12 @@ async function load(){
   const {data:profile}=await sb.rpc('get_priest_profile',{p_code:code});
   if(!profile){daysEl.innerHTML='<p class="empty">هذا الكود غير صحيح. تأكد من الكود أو الرابط مع أبونا.</p>';
     document.getElementById('priestName').textContent='غير معروف';return;}
+  if(profile.status && profile.status!=='approved'){
+    document.getElementById('priestName').textContent='حساب في انتظار الاعتماد';
+    document.title='ميعاد';
+    daysEl.innerHTML='<p class="empty">هذا الحساب لسه ما اتعتمدش، فالحجز مقفول عليه حاليًا.<br>جرّب تاني بعد شوية أو كلّم أبونا.</p>';
+    return;
+  }
   document.getElementById('priestName').textContent=profile.display_name;
   document.title=profile.display_name+' — '+APP_CONFIG.BRAND_NAME;
 
