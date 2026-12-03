@@ -2,9 +2,9 @@
 // Service Worker — ارفع CACHE_VERSION مع كل تعديل على الملفات
 // الرقم يجب أن يطابق SW_CACHE_VERSION في config.js
 // ============================================================
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = 'ma3ad-' + CACHE_VERSION;
-const ASSETS = ['./', 'index.html', 'priest.html', 'dashboard.html', 'booking.html', 'admin.html', 'config.js'];
+const ASSETS = ['./', 'index.html', 'priest.html', 'dashboard.html', 'booking.html', 'admin.html', 'guide.html', 'config.js', 'theme.css', 'theme.js', 'manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -6,6 +6,9 @@
 <title>ميعاد</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="theme.css">
+<meta name="theme-color" content="#6b2d2d">
 <style>
 :root{
   --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
@@ -92,7 +95,13 @@ button.btn.ghost{background:transparent;color:var(--maroon);border:1.5px solid v
     </form>
   </div>
 
-  <div class="contact"><div class="contact-t">Get in touch</div><div class="contact-s">Questions, feedback, or just to say hi</div><a class="contact-n" href="tel:01500603020" dir="ltr">01500603020</a><div class="contact-by" dir="ltr">Made with love by Mariam Emad</div></div>
+  <a href="guide.html" style="text-decoration:none"><div class="card" style="text-align:center;padding:16px">
+    <div style="font-size:22px">🕊️</div>
+    <b style="color:var(--maroon);font-size:16px">أول مرة تعترف؟</b>
+    <p class="sub" style="margin:4px 0 0">خطوات بسيطة تقلّلك القلق، وتعرف إيه اللي هيحصل بالظبط.</p>
+  </div></a>
+
+<div class="contact"><div class="contact-t">Get in touch</div><div class="contact-s">Questions, feedback, or just to say hi</div><a class="contact-n" href="tel:01500603020" dir="ltr">01500603020</a><div class="contact-by" dir="ltr">Made with love by Mariam Emad</div></div>
 
   <p class="footer">☦ <span class="brand-foot">ميعاد</span> — خدمة مجانية لكنائسنا</p>
 </div>
@@ -156,5 +165,6 @@ document.getElementById('signupForm').addEventListener('submit',async e=>{
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
+<script src="theme.js"></script>
 </body>
 </html>

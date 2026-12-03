@@ -6,6 +6,9 @@
 <title>صفحة أبونا</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="theme.css">
+<meta name="theme-color" content="#6b2d2d">
 <style>
 :root{
   --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
@@ -201,5 +204,6 @@ function saveToken(t,c){try{const k='ma3ad_my';const a=JSON.parse(localStorage.g
 load();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
+<script src="theme.js"></script>
 </body>
 </html>

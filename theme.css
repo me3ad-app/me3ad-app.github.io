@@ -1,0 +1,32 @@
+/* الوضع الليلي + لمسة أهدأ للألوان */
+html.dark{
+  --bg:#151110; --card:#1f1a17; --ink:#efe5d8; --muted:#a99a8a;
+  --gold:#c69a52; --gold-deep:#d9b273; --maroon:#d3a0a0; --maroon-deep:#e0b3b3;
+  --line:#342b25; --ok:#6cc79a; --err:#e2908a;
+}
+html.dark body{background:var(--bg);color:var(--ink)}
+html.dark .band{background:linear-gradient(90deg,#8a4a4a,#c69a52,#8a4a4a)}
+html.dark .card,html.dark .daycard,html.dark .pitem{background:var(--card);box-shadow:none}
+html.dark input,html.dark select{background:#261f1b;color:var(--ink);border-color:var(--line)}
+html.dark .sharebox,html.dark .stat,html.dark .taken,html.dark .saved button,html.dark .codebox{background:#261f1b;color:var(--ink)}
+html.dark .privacy{background:#241e1a;color:var(--muted)}
+html.dark .wl{background:#241e1a}
+html.dark button.btn{background:#8c4a4a;color:#fff}
+html.dark button.btn:hover{background:#7a3f3f}
+html.dark button.btn.gold{background:#9a7133;color:#fff}
+html.dark .pill.new{background:#8c4a4a;color:#fff}
+html.dark .pill.pending{background:#3d3116;color:#f0d79a}
+html.dark .pill.confirmed{background:#17372a;color:#8fd7ae}
+html.dark .pill.cancelled{background:#3a201e;color:#f2b6b1}
+html.dark .banner.pending{background:#3a2f16;border-color:#5a4720;color:#f0d79a}
+html.dark .banner.rejected{background:#3a1f1e;border-color:#5c2e2c;color:#f2b6b1}
+html.dark .msg.ok{background:#173225;border-color:#255640;color:#8fd7ae}
+html.dark .msg.err{background:#3a1f1e;border-color:#5c2e2c;color:#f2b6b1}
+html.dark .done{background:#173225;border-color:#255640}
+html.dark .done h3{color:#8fd7ae}
+html.dark .contact{background:var(--card)}
+.themeBtn{position:fixed;bottom:14px;left:14px;z-index:60;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:19px;line-height:1;
+  cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.themeBtn:active{transform:scale(.95)}
+@media print{.themeBtn{display:none}}
