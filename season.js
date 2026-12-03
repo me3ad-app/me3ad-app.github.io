@@ -1,6 +1,7 @@
 /* بانر موسمي — يتظبط من config.js (SEASON) */
 (function(){
-  var S = (window.APP_CONFIG && APP_CONFIG.SEASON) || null;
+  var cfg = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG) ? APP_CONFIG : window.APP_CONFIG;
+  var S = (cfg && cfg.SEASON) || null;
   if(!S || !S.ENABLED) return;
   function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   var t=today();
