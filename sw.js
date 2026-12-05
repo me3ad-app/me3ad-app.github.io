@@ -2,7 +2,7 @@
 // Service Worker — ارفع CACHE_VERSION مع كل تعديل على الملفات
 // الرقم يجب أن يطابق SW_CACHE_VERSION في config.js
 // ============================================================
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v12';
 const CACHE_NAME = 'ma3ad-' + CACHE_VERSION;
 const ASSETS = ['./', 'index.html', 'priest.html', 'dashboard.html', 'booking.html', 'admin.html', 'guide.html', 'card.html', 's.html', 'privacy.html', 'config.js', 'theme.css', 'theme.js', 'manifest.json', 'season.js'];
 
