@@ -8,7 +8,7 @@ const APP_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_IlSzZvxsRUmCxDPKC9xuCA_VdZtMRTa',
   BOOKING_DAYS_AHEAD: 28,                 // كم يوم قادم يظهر للحجز
   SLOT_STEP_MINUTES: 15,                  // دقة اختيار وقت البداية بالدقائق
-  SW_CACHE_VERSION: 'v11',                 // يُرفع رقمه مع كل تعديل (انظر sw.js)
+  SW_CACHE_VERSION: 'v12',                 // يُرفع رقمه مع كل تعديل (انظر sw.js)
   // بانر موسمي (مثال: أسبوع الاعتراف) — ENABLED: false يخليه مخفي
   SEASON: {
     ENABLED: false,
